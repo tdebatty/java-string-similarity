@@ -70,4 +70,17 @@ public class NGramTest {
         // s2 is not): the fallback only compares the common prefix.
         assertEquals(0.0, ngram.distance("abc", "ab"), 0.0);
     }
+
+    /**
+     * Newlines contribute to the distance just like other input characters.
+     */
+    @Test
+    public void testNewlinesAreNotPrefixPadding() {
+        final NGram bigram = new NGram();
+        assertEquals(0.25, bigram.distance("\nA", "\nB"), 0.0);
+        assertEquals(0.75, bigram.distance("\nA", "XA"), 0.0);
+        assertEquals(0.75, bigram.distance("XA", "\nA"), 0.0);
+        assertEquals(0.5, new NGram(1).distance("\nA", "\nB"), 0.0);
+        assertEquals(1.0 / 9, new NGram(3).distance("\nAB", "\nAC"), 1e-7);
+    }
 }

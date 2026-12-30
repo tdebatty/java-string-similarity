@@ -55,7 +55,6 @@ public class NGram implements NormalizedStringDistance {
             return 0;
         }
 
-        final char special = '\n';
         final int sl = s0.length();
         final int tl = s1.length();
 
@@ -73,19 +72,10 @@ public class NGram implements NormalizedStringDistance {
             return (float) cost / Math.max(sl, tl);
         }
 
-        char[] sa = new char[sl + n - 1];
         float[] p; //'previous' cost array, horizontally
         float[] d; // cost array, horizontally
         float[] d2; //placeholder to assist in swapping p and d
 
-        //construct sa with prefix
-        for (int i = 0; i < sa.length; i++) {
-            if (i < n - 1) {
-                sa[i] = special; //add prefix
-            } else {
-                sa[i] = s0.charAt(i - n + 1);
-            }
-        }
         p = new float[sl + 1];
         d = new float[sl + 1];
 
@@ -93,35 +83,24 @@ public class NGram implements NormalizedStringDistance {
         int i; // iterates through source
         int j; // iterates through target
 
-        char[] t_j = new char[n]; // jth n-gram of t
-
         for (i = 0; i <= sl; i++) {
             p[i] = i;
         }
 
         for (j = 1; j <= tl; j++) {
-            //construct t_j n-gram
-            if (j < n) {
-                for (int ti = 0; ti < n - j; ti++) {
-                    t_j[ti] = special; //add prefix
-                }
-                for (int ti = n - j; ti < n; ti++) {
-                    t_j[ti] = s1.charAt(ti - (n - j));
-                }
-            } else {
-                t_j = s1.substring(j - n, j).toCharArray();
-            }
             d[0] = j;
             for (i = 1; i <= sl; i++) {
                 cost = 0;
                 int tn = n;
-                //compare sa to t_j
+                // Negative indices represent prefix padding, not input.
                 for (int ni = 0; ni < n; ni++) {
-                    if (sa[i - 1 + ni] != t_j[ni]) {
-                        cost++;
-                    } else if (sa[i - 1 + ni] == special) {
-                        //discount matches on prefix
+                    final int source_pos = i - n + ni;
+                    final int target_pos = j - n + ni;
+                    if (source_pos < 0 && target_pos < 0) {
                         tn--;
+                    } else if (source_pos < 0 || target_pos < 0
+                            || s0.charAt(source_pos) != s1.charAt(target_pos)) {
+                        cost++;
                     }
                 }
                 float ec = (float) cost / tn;
